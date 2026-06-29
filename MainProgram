@@ -1,0 +1,83 @@
+;
+; TryTrashBin_Dinamo_Delay.asm
+;
+; Menggerakkan dinamo selama setengah detik dengan sensor sentuh
+; Menggunakan dua output (PB2 dan PB3)
+; Mikrokontroler: ATmega328P
+; Created: 16/12/2024
+; Author: Lenathea
+;
+
+.include <m328pdef.inc>    ; Header untuk ATmega328P
+
+.cseg                     ; Segmen kode
+.org 0x0000               ; Alamat awal program
+
+rjmp Setup                ; Lompat ke bagian Setup
+
+; ========================
+;   Setup
+; ========================
+Setup:
+    ; Konfigurasi pin
+    ldi r16, 0b00001100    ; PB2 dan PB3 sebagai output untuk motor, PB1 sebagai input (sensor)
+    out DDRB, r16          ; Atur DDRB: PB2 = output, PB3 = output, PB1 = input
+    
+    rjmp Init              ; Lompat ke bagian inisialisasi
+
+; ========================
+;   Inisialisasi
+; ========================
+Init:
+    ; Pastikan motor dalam keadaan mati saat awal
+    cbi PORTB, 2           ; PB2 = LOW (motor mati)
+    cbi PORTB, 3           ; PB3 = LOW (motor mati)
+
+    rjmp Loop              ; Masuk ke loop utama
+
+; ========================
+;   Loop Utama
+; ========================
+Loop:
+    ; Cek apakah sensor disentuh
+    sbic PINB, 1           ; Jika PB1 (sensor) LOW, lompat ke MotorOff
+    rjmp MotorOn           ; Jika HIGH, nyalakan motor
+
+MotorOff:
+    ; Matikan kedua motor (PB2 dan PB3)
+    cbi PORTB, 2           ; Set PB2 = LOW (motor mati)
+    cbi PORTB, 3           ; Set PB3 = LOW (motor mati)
+    rjmp Loop              ; Kembali ke loop utama
+
+MotorOn:
+    ; Hidupkan kedua motor (PB2 dan PB3)
+    sbi PORTB, 2           ; Set PB2 = HIGH (motor hidup)
+    sbi PORTB, 3           ; Set PB3 = HIGH (motor hidup)
+
+    ; Delay selama 500 ms
+    rcall Delay            ; Panggil subrutin delay
+
+    ; Matikan kedua motor setelah delay
+    cbi PORTB, 2           ; Set PB2 = LOW (motor mati)
+    cbi PORTB, 3           ; Set PB3 = LOW (motor mati)
+    rjmp Loop              ; Kembali ke loop utama
+
+
+; ========================
+;   Subrutin: Delay 2s
+; ========================
+Delay:
+    ; Delay sederhana selama 2s
+    ldi r18, 184           ; 
+loop1:
+    ldi r19, 255           ; 
+loop2:
+    ldi r20, 255           ;
+loop3:
+    dec r20                ; Kurangi counter dalam
+    brne loop3         ; Ulangi sampai r20 = 0
+    dec r19                ; Kurangi counter luar
+    brne loop2         ; Ulangi sampai r19 = 0
+    dec r18                ; Kurangi counter luar
+    brne loop1         ; Ulangi sampai r18 = 0
+    ret                    ; Kembali dari subrutin
